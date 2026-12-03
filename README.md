@@ -99,8 +99,14 @@ Console links for every provider are in the
    page and goes through OAuth on the provider's side.
 2. On callback the module resolves the profile:
    - the social account is already linked → the customer is logged in;
-   - a customer with the same (provider-verified) email exists → the social
-     account is linked to it and the customer is logged in;
+   - a customer with the same email exists and the provider reports that
+     email as verified → the social account is linked to it and the customer
+     is logged in. This happens only for providers whose verification mark is
+     reliable (`trust_verified_email` in `etc/config.xml`: Google, X, GitHub,
+     Yahoo, LinkedIn). For any other provider, or an unverified email, linking
+     is **refused** and the customer is asked to log in with their password
+     and link the social account from their account area — otherwise anyone
+     could take over an account by putting its email into a provider profile;
    - no match → a new customer account is created (random password, standard
      welcome email), linked, and logged in;
    - the provider returned no email (phone-registered Facebook accounts, X
@@ -167,6 +173,7 @@ The node under `yu_social_login` is the complete provider definition:
                 <adapter>Hybridauth\Provider\OktaOIDC</adapter>
                 <required_fields>client_id,client_secret</required_fields>
                 <encrypted_fields>client_secret</encrypted_fields>
+                <trust_verified_email>1</trust_verified_email>
             </okta>
         </yu_social_login>
     </default>
@@ -183,6 +190,12 @@ The node under `yu_social_login` is the complete provider definition:
   the fields your `system.xml` backs with `Backend\Encrypted`** (see step 2):
   a field listed here but stored plain — or the other way around — breaks the
   provider silently.
+- `trust_verified_email` — `1` only if the adapter fills
+  `Profile::$emailVerified` from a real verification claim of the provider.
+  It allows signing in to an **existing** customer account with the same email;
+  absent or `0` means such customers must link the provider from their account
+  area. Check the adapter's source before enabling it: some adapters mark
+  every returned email as verified.
 - `<scope>` (optional) — overrides the adapter's default OAuth scope (the
   bundled Microsoft provider uses this to trim its consent screen).
 

@@ -175,6 +175,23 @@ class Config
     }
 
     /**
+     * Whether the provider's "email verified" mark can be trusted for linking
+     * a social account to an existing customer by email. Declared as the
+     * "trust_verified_email" node of the provider's config.xml group; absent
+     * means not trusted, so a new provider never auto-links by default.
+     *
+     * @param string $provider Provider code
+     * @return bool
+     */
+    public function isProviderEmailTrusted(string $provider): bool
+    {
+        return $this->scopeConfig->isSetFlag(
+            self::XML_PATH_SECTION . '/' . $provider . '/trust_verified_email',
+            ScopeInterface::SCOPE_STORE
+        );
+    }
+
+    /**
      * Button position on the login/registration pages: lower values render first.
      *
      * @param string $provider Provider code

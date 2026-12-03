@@ -107,13 +107,33 @@ class Callback implements HttpGetActionInterface
             throw new LocalizedException(__('The provider did not return a user ID.'));
         }
 
+        $email = $userProfile->email ? (string)$userProfile->email : null;
+
         return new SocialProfile(
             $provider,
             $socialId,
-            $userProfile->email ? (string)$userProfile->email : null,
+            $email,
             (string)$userProfile->firstName,
-            (string)$userProfile->lastName
+            (string)$userProfile->lastName,
+            $email !== null && $this->isEmailVerified($userProfile->emailVerified, $email)
         );
+    }
+
+    /**
+     * Read the adapter's verification mark. Most adapters put the confirmed
+     * address there, some (LinkedIn OpenID) the raw boolean claim.
+     *
+     * @param mixed $mark Profile::$emailVerified as filled by the adapter
+     * @param string $email Email the adapter returned
+     * @return bool
+     */
+    private function isEmailVerified(mixed $mark, string $email): bool
+    {
+        if (is_bool($mark)) {
+            return $mark;
+        }
+
+        return is_string($mark) && strcasecmp($mark, $email) === 0;
     }
 
     /**

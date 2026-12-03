@@ -10,7 +10,8 @@ class SocialProfile
         private readonly string $socialId,
         private readonly ?string $email = null,
         private readonly string $firstname = '',
-        private readonly string $lastname = ''
+        private readonly string $lastname = '',
+        private readonly bool $emailVerified = false
     ) {
     }
 
@@ -65,9 +66,19 @@ class SocialProfile
     }
 
     /**
+     * Whether the provider reported that the user owns the email address.
+     *
+     * @return bool
+     */
+    public function isEmailVerified(): bool
+    {
+        return $this->emailVerified;
+    }
+
+    /**
      * Session-safe representation, restored later via fromArray().
      *
-     * @return array<string, string|null>
+     * @return array<string, string|bool|null>
      */
     public function toArray(): array
     {
@@ -77,6 +88,7 @@ class SocialProfile
             'email' => $this->email,
             'firstname' => $this->firstname,
             'lastname' => $this->lastname,
+            'email_verified' => $this->emailVerified,
         ];
     }
 
@@ -93,7 +105,8 @@ class SocialProfile
             (string)($data['social_id'] ?? ''),
             isset($data['email']) && $data['email'] !== '' ? (string)$data['email'] : null,
             (string)($data['firstname'] ?? ''),
-            (string)($data['lastname'] ?? '')
+            (string)($data['lastname'] ?? ''),
+            !empty($data['email_verified'])
         );
     }
 }

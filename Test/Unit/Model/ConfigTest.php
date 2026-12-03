@@ -212,6 +212,25 @@ class ConfigTest extends TestCase
     }
 
     /**
+     * Email trust comes from the provider's config.xml flag; absent means untrusted.
+     *
+     * @return void
+     */
+    public function testIsProviderEmailTrusted(): void
+    {
+        $this->givenFlags([
+            'yu_social_login/google/trust_verified_email' => true,
+            'yu_social_login/facebook/trust_verified_email' => false,
+            // ScopeConfig answers false for a node absent from config.xml.
+            'yu_social_login/someday/trust_verified_email' => false,
+        ]);
+
+        $this->assertTrue($this->config->isProviderEmailTrusted('google'));
+        $this->assertFalse($this->config->isProviderEmailTrusted('facebook'));
+        $this->assertFalse($this->config->isProviderEmailTrusted('someday'));
+    }
+
+    /**
      * Required fields are parsed from the comma-separated config node;
      * a provider without the node declares no fields at all.
      *

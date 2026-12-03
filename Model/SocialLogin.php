@@ -33,10 +33,13 @@ class SocialLogin
 
     /**
      * Guest sign-in: find by social_id, then by email, otherwise create a customer.
+     * An existing customer is linked by email only when the provider verified
+     * the address and is trusted to report that.
      *
      * @param SocialProfile $profile Profile returned by the provider
      * @return CustomerInterface Customer to log in
      * @throws EmailRequiredException the provider did not share an email
+     * @throws EmailInUseException the email belongs to a customer but is not verified
      * @throws AlreadyLinkedException social_id is already linked to another customer (via link())
      * @throws LocalizedException another account of this provider is already linked (via link())
      */
@@ -51,8 +54,12 @@ class SocialLogin
             throw new EmailRequiredException();
         }
         try {
-            // The provider has verified this email on its side, so auto-linking is safe.
             $customer = $this->customerRepository->get($email, $this->getWebsiteId());
+            // Without a verified email anyone could claim an existing account by
+            // setting its address in a provider profile.
+            if (!$profile->isEmailVerified() || !$this->config->isProviderEmailTrusted($profile->getProvider())) {
+                throw new EmailInUseException();
+            }
         } catch (NoSuchEntityException $e) {
             $customer = $this->createCustomer($profile, $email);
         }

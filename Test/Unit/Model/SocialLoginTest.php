@@ -57,6 +57,7 @@ class SocialLoginTest extends TestCase
 
         $config = $this->createMock(Config::class);
         $config->method('getProviderLabel')->willReturnCallback(fn(string $code) => ucfirst($code));
+        $config->method('isProviderEmailTrusted')->willReturnCallback(fn(string $code) => $code !== 'facebook');
 
         $this->service = new SocialLogin(
             $this->collectionFactory,
@@ -103,14 +104,36 @@ class SocialLoginTest extends TestCase
     }
 
     /**
-     * Sample Google profile.
+     * Sample profile, Google by default.
      *
      * @param string|null $email null mimics a provider that shared no email
+     * @param bool $verified Whether the provider reported the email as verified
+     * @param string $provider Provider code; "facebook" is untrusted in these tests
      * @return SocialProfile
      */
-    private function profile(?string $email = 'user@example.com'): SocialProfile
+    private function profile(
+        ?string $email = 'user@example.com',
+        bool $verified = true,
+        string $provider = 'google'
+    ): SocialProfile {
+        return new SocialProfile($provider, 'g-123', $email, 'John', 'Doe', $verified);
+    }
+
+    /**
+     * Existing customer whose email the repository finds; nothing may be linked to it.
+     *
+     * @return void
+     */
+    private function givenExistingCustomerNotToBeLinked(): void
     {
-        return new SocialProfile('google', 'g-123', $email, 'John', 'Doe');
+        $this->collectionFactory->method('create')
+            ->willReturnCallback(fn() => $this->mockCollection(null));
+        $customer = $this->createMock(CustomerInterface::class);
+        $customer->method('getId')->willReturn(7);
+        $this->customerRepository->method('get')
+            ->with('user@example.com', 1)->willReturn($customer);
+        $this->socialAccountFactory->expects($this->never())->method('create');
+        $this->resource->expects($this->never())->method('save');
     }
 
     /**
@@ -190,6 +213,72 @@ class SocialLoginTest extends TestCase
         $this->resource->expects($this->once())->method('save')->with($newAccount);
 
         $this->assertSame($created, $this->service->resolve($this->profile()));
+    }
+
+    /**
+     * Resolve refuses to link an existing customer when the email is not verified.
+     *
+     * @return void
+     */
+    public function testResolveRefusesExistingCustomerWhenEmailNotVerified(): void
+    {
+        $this->givenExistingCustomerNotToBeLinked();
+
+        $this->expectException(EmailInUseException::class);
+        $this->service->resolve($this->profile('user@example.com', false));
+    }
+
+    /**
+     * Resolve refuses to link an existing customer when the provider's
+     * verification mark is not trusted, even if the mark is set.
+     *
+     * @return void
+     */
+    public function testResolveRefusesExistingCustomerForUntrustedProvider(): void
+    {
+        $this->givenExistingCustomerNotToBeLinked();
+
+        $this->expectException(EmailInUseException::class);
+        $this->service->resolve($this->profile('user@example.com', true, 'facebook'));
+    }
+
+    /**
+     * Resolve still creates a customer for an unknown email, verified or not.
+     *
+     * @return void
+     */
+    public function testResolveCreatesCustomerWhenEmailUnknownAndNotVerified(): void
+    {
+        $this->collectionFactory->method('create')
+            ->willReturnCallback(fn() => $this->mockCollection(null));
+        $this->customerRepository->method('get')
+            ->willThrowException(new NoSuchEntityException(__('no customer')));
+        $created = $this->createMock(CustomerInterface::class);
+        $created->method('getId')->willReturn(9);
+        $this->accountManagement->expects($this->once())
+            ->method('createAccount')->willReturn($created);
+        $this->socialAccountFactory->method('create')
+            ->willReturn($this->createMock(SocialAccount::class));
+
+        $this->assertSame(
+            $created,
+            $this->service->resolve($this->profile('new@example.com', false, 'facebook'))
+        );
+    }
+
+    /**
+     * The verified flag survives the session round trip and defaults to false.
+     *
+     * @return void
+     */
+    public function testProfileKeepsEmailVerifiedFlagThroughArray(): void
+    {
+        $this->assertTrue(SocialProfile::fromArray($this->profile('a@example.com', true)->toArray())
+            ->isEmailVerified());
+        $this->assertFalse(SocialProfile::fromArray($this->profile('a@example.com', false)->toArray())
+            ->isEmailVerified());
+        $this->assertFalse(SocialProfile::fromArray(['provider' => 'google', 'social_id' => 'g-1'])
+            ->isEmailVerified());
     }
 
     /**

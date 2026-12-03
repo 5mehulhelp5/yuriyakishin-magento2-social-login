@@ -13,6 +13,7 @@
                 <adapter>Hybridauth\Provider\Google</adapter>
                 <required_fields>client_id,client_secret</required_fields>
                 <encrypted_fields>client_secret</encrypted_fields>
+                <trust_verified_email>1</trust_verified_email>
             </google>
             <facebook>
                 <enabled>0</enabled>
@@ -21,6 +22,8 @@
                 <adapter>Hybridauth\Provider\Facebook</adapter>
                 <required_fields>client_id,client_secret</required_fields>
                 <encrypted_fields>client_secret</encrypted_fields>
+                <!-- The adapter marks every returned email as verified without checking. -->
+                <trust_verified_email>0</trust_verified_email>
             </facebook>
             <x_twitter>
                 <enabled>0</enabled>
@@ -29,6 +32,7 @@
                 <adapter>Hybridauth\Provider\X</adapter>
                 <required_fields>client_id,client_secret</required_fields>
                 <encrypted_fields>client_secret</encrypted_fields>
+                <trust_verified_email>1</trust_verified_email>
             </x_twitter>
             <github>
                 <enabled>0</enabled>
@@ -37,6 +41,7 @@
                 <adapter>Hybridauth\Provider\GitHub</adapter>
                 <required_fields>client_id,client_secret</required_fields>
                 <encrypted_fields>client_secret</encrypted_fields>
+                <trust_verified_email>1</trust_verified_email>
             </github>
             <amazon>
                 <enabled>0</enabled>
@@ -45,6 +50,7 @@
                 <adapter>Hybridauth\Provider\Amazon</adapter>
                 <required_fields>client_id,client_secret</required_fields>
                 <encrypted_fields>client_secret</encrypted_fields>
+                <trust_verified_email>0</trust_verified_email>
             </amazon>
             <yahoo>
                 <enabled>0</enabled>
@@ -53,6 +59,7 @@
                 <adapter>Hybridauth\Provider\Yahoo</adapter>
                 <required_fields>client_id,client_secret</required_fields>
                 <encrypted_fields>client_secret</encrypted_fields>
+                <trust_verified_email>1</trust_verified_email>
             </yahoo>
             <linkedin>
                 <enabled>0</enabled>
@@ -61,6 +68,7 @@
                 <adapter>Hybridauth\Provider\LinkedInOpenID</adapter>
                 <required_fields>client_id,client_secret</required_fields>
                 <encrypted_fields>client_secret</encrypted_fields>
+                <trust_verified_email>1</trust_verified_email>
             </linkedin>
             <apple>
                 <enabled>0</enabled>
@@ -69,6 +77,7 @@
                 <adapter>Yu\SocialLogin\Model\HybridAuth\Provider\Apple</adapter>
                 <required_fields>client_id,team_id,key_id,key_content</required_fields>
                 <encrypted_fields>key_content</encrypted_fields>
+                <trust_verified_email>0</trust_verified_email>
             </apple>
             <microsoft>
                 <enabled>0</enabled>
@@ -77,6 +86,8 @@
                 <adapter>Hybridauth\Provider\MicrosoftGraph</adapter>
                 <required_fields>client_id,client_secret</required_fields>
                 <encrypted_fields>client_secret</encrypted_fields>
+                <!-- Entra ID tenants can set any address as a user's mail. -->
+                <trust_verified_email>0</trust_verified_email>
                 <!-- The adapter's default scope adds contacts.read and offline_access;
                      login needs neither, and extra scopes inflate the consent screen. -->
                 <scope>openid user.read</scope>
